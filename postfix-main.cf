@@ -1,0 +1,54 @@
+# ==========================================
+# Postfix main.cf — mail.bookingg.buzz
+# Place in: /etc/postfix/main.cf
+# Then: sudo systemctl restart postfix
+# ==========================================
+
+# Hostname
+myhostname = mail.bookingg.buzz
+myorigin = $myhostname
+mydomain = bookingg.buzz
+
+# Only listen on local interfaces (not public SMTP without auth)
+inet_interfaces = all
+inet_protocols = ipv4
+
+# Domains we receive mail for
+mydestination = $myhostname, localhost.$mydomain, localhost, $mydomain
+mynetworks = 127.0.0.0/8
+home_mailbox = Maildir/
+
+# Relay outbound via Brevo SMTP
+relayhost = [smtp-relay.brevo.com]:587
+smtp_use_tls = yes
+smtp_sasl_auth_enable = yes
+smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
+smtp_sasl_security_options = noanonymous
+smtp_sasl_tls_security_options = noanonymous
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+
+# Message size limit (25 MB)
+message_size_limit = 25600000
+
+# Mailbox format
+mailbox_command =
+
+# Not an open relay — only relay for authenticated users
+smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_unauth_destination
+
+# TLS for incoming SMTP (port 587 submission)
+smtpd_tls_cert_file = /etc/letsencrypt/live/mail.bookingg.buzz/fullchain.pem
+smtpd_tls_key_file = /etc/letsencrypt/live/mail.bookingg.buzz/privkey.pem
+smtpd_tls_security_level = may
+smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
+
+# Enable SASL auth for submission (Dovecot handles auth)
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = private/auth
+smtpd_sasl_auth_enable = yes
+broken_sasl_auth_clients = yes
+
+# Restrictions
+smtpd_helo_required = yes
+smtpd_helo_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_invalid_helo_hostname, reject_non_fqdn_helo_hostname
+smtpd_sender_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_unknown_sender_domain
