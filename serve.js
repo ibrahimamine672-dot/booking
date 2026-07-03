@@ -51,6 +51,10 @@ const mongooseOptions = {
 
 async function startServer() {
   const app = express();
+
+  // Trust proxy — required for accurate IP detection behind Nginx (fixes express-rate-limit)
+  app.set("trust proxy", 1);
+
   const startTime = Date.now();
 
   console.log("🚀 TravelBook server starting...");
@@ -61,6 +65,10 @@ async function startServer() {
       ? process.env.CORS_ORIGIN.split(",").map(o => o.trim())
       : []),
     // Hardcoded fallbacks — always included even if CORS_ORIGIN env var is set
+    "https://bookingg.buzz",
+    "https://www.bookingg.buzz",
+    "http://bookingg.buzz",
+    "http://www.bookingg.buzz",
     "https://booking-v3u2.vercel.app",
     "https://booking-behm.vercel.app",
   ];
