@@ -2,34 +2,22 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+
+// ================= NODEMAILER SMTP (via local Postfix → Brevo relay) =================
+// Sends email through the local mail server which relays via Brevo for delivery.
 const nodemailer = require("nodemailer");
 
-// ================= NODEMAILER TRANSPORTER =================
-const EMAIL_USER = process.env.EMAIL_USER || "mounadifibrahim1@gmail.com";
-// Strip any whitespace from the app password — Gmail displays 16-char app passwords
-// grouped in blocks of 4 for readability (e.g. "abcd efgh ijkl mnop"), but SMTP
-// auth expects the raw 16 characters without spaces.
-const EMAIL_PASS = process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s/g, "") : "";
-
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: process.env.SMTP_HOST || "mail.bookingg.buzz",
+  port: parseInt(process.env.SMTP_PORT || "587"),
+  secure: false,
   auth: {
-    user: EMAIL_USER,
-    pass: EMAIL_PASS,
+    user: process.env.SMTP_USER || "contact",
+    pass: process.env.SMTP_PASS,
   },
 });
 
-// Note: transporter.verify() is intentionally omitted for production.
-// Railway blocks outbound SMTP (port 465), causing ENETUNREACH on startup.
-// Email errors are caught and logged at send-time in each route instead.
-// To re-enable local verification, uncomment:
-// transporter.verify((err) => {
-//   if (err) {
-//     console.error("❌ Nodemailer verification failed:", err.message);
-//   } else {
-//     console.log("✅ Nodemailer ready — can send emails from:", EMAIL_USER);
-//   }
-// });
+const SMTP_FROM = process.env.SMTP_FROM || "contact@bookingg.buzz";
 
 exports.register = async (req, res) => {
   try {
@@ -88,8 +76,8 @@ exports.forgotPassword = async (req, res) => {
     // Construct reset URL — frontend handles the form
     const resetUrl = `${process.env.CLIENT_URL || "https://booking-behm.vercel.app"}/reset-password/${resetToken}`;
 
-    const mailOptions = {
-      from: `"TravelBook Support" <${EMAIL_USER}>`,
+    const info = await transporter.sendMail({
+      from: `"TravelBook" <${SMTP_FROM}>`,
       to: user.email,
       subject: "Your Password Reset Request — TravelBook",
       html: `
@@ -117,9 +105,13 @@ exports.forgotPassword = async (req, res) => {
           </div>
         </div>
       `,
-    };
+    });
 
-    await transporter.sendMail(mailOptions);
+    if (!info.messageId) {
+      throw new Error("Failed to send email via SMTP");
+    }
+
+    console.log("✅ Password reset email sent via SMTP:", info.messageId);
 
     res.json({
       message: "Password reset email sent. Please check your inbox (and spam folder).",

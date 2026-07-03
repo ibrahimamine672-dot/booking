@@ -1,29 +1,21 @@
 const router = require("express").Router();
+
+// ================= NODEMAILER SMTP (via local Postfix → Brevo relay) =================
+// Sends email through the local mail server which relays via Brevo for delivery.
 const nodemailer = require("nodemailer");
 
-// ================= NODEMAILER TRANSPORTER =================
-const EMAIL_USER = process.env.EMAIL_USER || "mounadifibrahim1@gmail.com";
-const EMAIL_PASS = process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s/g, "") : "";
-
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: process.env.SMTP_HOST || "mail.bookingg.buzz",
+  port: parseInt(process.env.SMTP_PORT || "587"),
+  secure: false,
   auth: {
-    user: EMAIL_USER,
-    pass: EMAIL_PASS,
+    user: process.env.SMTP_USER || "contact",
+    pass: process.env.SMTP_PASS,
   },
 });
 
-// Note: transporter.verify() is intentionally omitted for production.
-// Railway blocks outbound SMTP (port 465), causing ENETUNREACH on startup.
-// Email errors are caught and logged at send-time in each route instead.
-// To re-enable local verification, uncomment:
-// transporter.verify((err) => {
-//   if (err) {
-//     console.error("❌ FAQ Nodemailer verification failed:", err.message);
-//   } else {
-//     console.log("✅ FAQ Nodemailer ready — can send contact emails from:", EMAIL_USER);
-//   }
-// });
+const SMTP_FROM = process.env.SMTP_FROM || "contact@bookingg.buzz";
+const FAQ_RECIPIENT = process.env.FAQ_RECIPIENT || process.env.EMAIL_USER || "mounadifibrahim1@gmail.com";
 
 // ================= POST /api/faq/ask =================
 router.post("/ask", async (req, res) => {
@@ -41,9 +33,10 @@ router.post("/ask", async (req, res) => {
       return res.status(400).json({ message: "Please provide a valid email address." });
     }
 
-    const mailOptions = {
-      from: `"TravelBook FAQ" <${EMAIL_USER}>`,
-      to: "mounadifibrahim1@gmail.com",
+    const info = await transporter.sendMail({
+      from: `"TravelBook Support" <${SMTP_FROM}>`,
+      to: FAQ_RECIPIENT,
+      replyTo: email,
       subject: `New FAQ / Support Question from ${name}`,
       html: `
         <div style="max-width:560px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#333;">
@@ -74,11 +67,13 @@ router.post("/ask", async (req, res) => {
           </div>
         </div>
       `,
-    };
-
-    transporter.sendMail(mailOptions).catch((err) => {
-      console.error("❌ FAQ email send failed:", err.message);
     });
+
+    if (!info.messageId) {
+      console.error("❌ FAQ email send failed: no messageId");
+    } else {
+      console.log("✅ FAQ email sent via SMTP:", info.messageId);
+    }
 
     res.json({ message: "Thank you! Your question has been submitted. We'll get back to you soon." });
   } catch (err) {

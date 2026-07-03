@@ -1,0 +1,37 @@
+# ==========================================
+# Systemd service for TravelBook Node.js app
+# Place in: /etc/systemd/system/travelbook.service
+# Then: sudo systemctl daemon-reload
+#       sudo systemctl enable travelbook
+#       sudo systemctl start travelbook
+# ==========================================
+
+[Unit]
+Description=TravelBook Node.js Backend
+Documentation=https://bookingg.buzz
+After=network.target mongod.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/server
+ExecStart=/usr/bin/node /var/www/server/serve.js
+Restart=always
+RestartSec=10
+Environment=NODE_ENV=production
+Environment=PORT=3000
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
