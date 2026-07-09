@@ -2,7 +2,7 @@
 // Vite's dev proxy handles /api requests during local frontend development.
 const configuredApiBase = import.meta.env.VITE_API_URL?.trim();
 export const API_BASE = configuredApiBase
-  ? configuredApiBase.replace(/\/+$/, '')
+  ? configuredApiBase.replace(/\/+$/, '').replace(/\/api$/, '')
   : '';
 
 const getToken = () => localStorage.getItem('token');
