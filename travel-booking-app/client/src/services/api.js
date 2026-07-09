@@ -1,6 +1,9 @@
-// Production: uses VITE_API_URL from .env or Vercel dashboard.
-// Local dev: falls back to localhost:3000 (where the Express backend runs).
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+// An empty base uses the current origin, which is the normal Docker setup.
+// Vite's dev proxy handles /api requests during local frontend development.
+const configuredApiBase = import.meta.env.VITE_API_URL?.trim();
+export const API_BASE = configuredApiBase
+  ? configuredApiBase.replace(/\/+$/, '')
+  : '';
 
 const getToken = () => localStorage.getItem('token');
 

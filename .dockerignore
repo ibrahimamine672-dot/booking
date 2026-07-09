@@ -1,0 +1,50 @@
+# Environment files (contain secrets)
+.env
+.env.local
+.env.production
+.env.development
+
+# Dependencies
+node_modules
+travel-booking-app/server/node_modules
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Build output (local builds — Docker rebuilds from source)
+dist
+travel-booking-app/client/dist
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode
+.idea
+*.swp
+*.swo
+
+# Docker files (not needed inside the image)
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# Misc
+*.bak
+*.local
+README.md
+
+# Server-specific config that's irrelevant inside the container
+travel-booking-app/server/nodemon.json
+
+# Root scripts & configs (not needed at runtime)
+scripts
+serve.js.bak-2026-07-03-1250
+vercel.json

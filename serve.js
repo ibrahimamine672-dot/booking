@@ -210,8 +210,9 @@ async function startServer() {
 
   // ================= SPA FALLBACK (production) =================
   // For any non-API route, serve index.html (enables React Router client-side routing)
+  // Note: Express 5 / path-to-regexp v8 requires "/(.*)" instead of bare "*"
   if (process.env.NODE_ENV === "production") {
-    app.get("*", (req, res) => {
+    app.get("/*path", (req, res) => {
       res.sendFile(path.join(clientDist, "index.html"));
     });
   } else {
