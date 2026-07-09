@@ -28,11 +28,11 @@ export default function NotFound() {
             {/* Center dot */}
             <circle cx="100" cy="100" r="6" className="fill-primary-600 dark:fill-primary-400" />
             {/* 404 badge */}
-            <text x="100" y="108" textAnchor="middle" fontSize="32" fontWeight="800" fill="#0071C2" className="dark:fill-primary-400" style={{ fontFamily: 'Inter, sans-serif' }}>404</text>
+            <text x="100" y="108" textAnchor="middle" fontSize="32" fontWeight="800" fill="#0071C2" className="dark:fill-primary-400 font-sans">404</text>
           </svg>
           {/* Floating dots */}
           <div className="absolute -top-2 -right-2 w-4 h-4 bg-accent-500 rounded-full float-anim-delayed opacity-60" />
-          <div className="absolute -bottom-1 -left-1 w-3 h-3 bg-green-400 rounded-full float-anim opacity-40" style={{ animationDelay: '-2s' }} />
+          <div className="absolute -bottom-1 -left-1 w-3 h-3 bg-green-400 rounded-full float-anim opacity-40 animation-delay-neg-2000" />
         </div>
 
         <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2">

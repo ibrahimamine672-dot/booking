@@ -106,11 +106,11 @@ export default function Home() {
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight mb-3 animate-fade-in-up">
               {t('hero.findYourStay')}
             </h1>
-            <p className="text-base sm:text-lg text-blue-100/80 mb-8 max-w-xl animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+            <p className="text-base sm:text-lg text-blue-100/80 mb-8 max-w-xl animate-fade-in-up animation-delay-100">
               {t('hero.searchDeals')}
             </p>
 
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-2 rounded-xl shadow-2xl max-w-2xl animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-2 rounded-xl shadow-2xl max-w-2xl animate-fade-in-up animation-delay-200">
               <div className="flex items-center gap-2 bg-white rounded-lg p-1">
                 <div className="flex-1 flex items-center gap-1.5 px-3 py-2">
                   <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
@@ -137,7 +137,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex items-center gap-4 mt-6 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+            <div className="flex items-center gap-4 mt-6 animate-fade-in-up animation-delay-300">
               <Link to="/destinations" className="group flex items-center gap-1 text-xs text-blue-200 hover:text-white transition-colors">
                 {t('hero.browseAll')}
                 <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />

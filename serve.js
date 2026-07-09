@@ -2,6 +2,20 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' https://js.stripe.com",
+  "style-src 'self' https://fonts.googleapis.com",
+  "img-src 'self' data: https://images.unsplash.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self' https://api.stripe.com https://maps.googleapis.com",
+  "frame-src https://js.stripe.com https://hooks.stripe.com",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
 // Load .env FIRST before any module that depends on env vars
 // override: true ensures fresh values from .env replace stale shell-inherited values
 require("dotenv").config({ override: true });
@@ -60,6 +74,22 @@ async function startServer() {
   console.log("🚀 TravelBook server starting...");
 
   // ================= GLOBAL MIDDLEWARE =================
+  app.disable("x-powered-by");
+  app.use((req, res, next) => {
+    res.set({
+      "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "SAMEORIGIN",
+    });
+    if (req.secure || req.get("x-forwarded-proto") === "https") {
+      res.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains");
+    }
+    next();
+  });
+
   const explicitOrigins = [
     ...(process.env.CORS_ORIGIN?.trim()
       ? process.env.CORS_ORIGIN.split(",").map(o => o.trim())
@@ -163,8 +193,20 @@ async function startServer() {
   // ================= SERVE FRONTEND (production) =================
   const clientDist = path.join(__dirname, "travel-booking-app", "client", "dist");
   if (process.env.NODE_ENV === "production") {
-    // Serve the built frontend as static files
-    app.use(express.static(clientDist));
+    app.use("/assets", express.static(path.join(clientDist, "assets"), {
+      immutable: true,
+      maxAge: "1y",
+    }));
+    app.use(express.static(clientDist, {
+      maxAge: "7d",
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith("index.html")) {
+          res.setHeader("Cache-Control", "no-cache");
+        } else if (filePath.endsWith("robots.txt") || filePath.endsWith("sitemap.xml")) {
+          res.setHeader("Cache-Control", "public, max-age=3600");
+        }
+      },
+    }));
     console.log("📦 Serving frontend from:", clientDist);
   }
 
@@ -213,6 +255,7 @@ async function startServer() {
   // Note: Express 5 / path-to-regexp v8 requires "/(.*)" instead of bare "*"
   if (process.env.NODE_ENV === "production") {
     app.get("/*path", (req, res) => {
+      res.set("Cache-Control", "no-cache");
       res.sendFile(path.join(clientDist, "index.html"));
     });
   } else {
