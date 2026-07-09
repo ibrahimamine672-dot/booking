@@ -7,6 +7,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    esbuild: {
+      legalComments: 'none',
+    },
   },
 
   server: {

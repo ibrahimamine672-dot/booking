@@ -22,22 +22,7 @@ jobs:
 - parameters:
     format: Long
     summaryFile: /home/zap/zap_out.json
-  rules:
-  - action: IGNORE
-    customMessage: ''
-    id: 10015
-  - action: IGNORE
-    customMessage: ''
-    id: 10027
-  - action: IGNORE
-    customMessage: ''
-    id: 10049
-  - action: IGNORE
-    customMessage: ''
-    id: 10109
-  - action: IGNORE
-    customMessage: ''
-    id: 90004
+  rules: []
   type: outputSummary
 - parameters:
     reportDescription: ''

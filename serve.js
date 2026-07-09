@@ -78,6 +78,7 @@ async function startServer() {
   app.use((req, res, next) => {
     res.set({
       "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+      "Cross-Origin-Embedder-Policy": "unsafe-none",
       "Cross-Origin-Resource-Policy": "same-origin",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
       "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -201,7 +202,7 @@ async function startServer() {
       maxAge: "7d",
       setHeaders: (res, filePath) => {
         if (filePath.endsWith("index.html")) {
-          res.setHeader("Cache-Control", "no-cache");
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
         } else if (filePath.endsWith("robots.txt") || filePath.endsWith("sitemap.xml")) {
           res.setHeader("Cache-Control", "public, max-age=3600");
         }
@@ -255,7 +256,7 @@ async function startServer() {
   // Note: Express 5 / path-to-regexp v8 requires "/(.*)" instead of bare "*"
   if (process.env.NODE_ENV === "production") {
     app.get("/*path", (req, res) => {
-      res.set("Cache-Control", "no-cache");
+      res.set("Cache-Control", "no-cache, no-store, must-revalidate");
       res.sendFile(path.join(clientDist, "index.html"));
     });
   } else {
