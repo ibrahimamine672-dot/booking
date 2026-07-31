@@ -1,8 +1,9 @@
 const router = require("express").Router();
 const Note = require("../models/Note");
+const protect = require("../middleware/authMiddleware");
 
 // GET /api/notes — fetch all notes, newest first
-router.get("/", async (req, res) => {
+router.get("/", protect, async (req, res) => {
   try {
     const notes = await Note.find().sort({ createdAt: -1 }).limit(100);
     res.json(notes);
@@ -13,7 +14,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST /api/notes — create a new note
-router.post("/", async (req, res) => {
+router.post("/", protect, async (req, res) => {
   try {
     const { content } = req.body;
 

@@ -31,4 +31,16 @@ const protect = (req, res, next) => {
   }
 };
 
+/**
+ * Middleware that restricts access to admin users only.
+ * Must be used AFTER the `protect` middleware so that `req.user` is populated.
+ */
+const adminOnly = (req, res, next) => {
+  if (!req.user || req.user.role !== "admin") {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  next();
+};
+
 module.exports = protect;
+module.exports.adminOnly = adminOnly;

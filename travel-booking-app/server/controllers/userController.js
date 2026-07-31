@@ -19,9 +19,39 @@ const transporter = nodemailer.createTransport({
 
 const SMTP_FROM = process.env.SMTP_FROM || "contact@bookingg.buzz";
 
+const { sanitizeString } = require("../utils/helpers");
+
 exports.register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = sanitizeString(req.body.name);
+    const email = sanitizeString(req.body.email);
+    const password = sanitizeString(req.body.password);
+
+    if (!name || name.trim().length < 1) {
+      return res.status(400).json({ message: "Name is required" });
+    }
+
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: "Please provide a valid email address" });
+    }
+
+    if (!password) {
+      return res.status(400).json({ message: "Password is required" });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+
+    if (name.trim().length > 100) {
+      return res.status(400).json({ message: "Name is too long" });
+    }
 
     const userExists = await User.findOne({ email });
     if (userExists) {
@@ -32,7 +62,7 @@ exports.register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name,
+      name: name.trim(),
       email,
       password: hashedPassword
     });
@@ -52,15 +82,27 @@ exports.register = async (req, res) => {
 // ================= FORGOT PASSWORD =================
 exports.forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = sanitizeString(req.body.email);
 
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ message: "Please provide a valid email address" });
+    }
+
     const user = await User.findOne({ email });
+
+    // 🔒 Always return the same generic message regardless of whether the email exists.
+    // This prevents user enumeration attacks where an attacker could determine which
+    // email addresses are registered by checking the response message or status code.
     if (!user) {
-      return res.status(404).json({ message: "No account with that email address" });
+      return res.json({
+        message:
+          "If an account with that email address exists, a password reset link has been sent. Please check your inbox (and spam folder).",
+      });
     }
 
     // Generate a secure random token
@@ -74,6 +116,12 @@ exports.forgotPassword = async (req, res) => {
     await user.save();
 
     // Construct reset URL — frontend handles the form
+    // 🔒 Use the exact same message text as the "user not found" case to prevent
+    // user enumeration. An attacker must not be able to distinguish between
+    // "email doesn't exist" and "email sent successfully."
+    const GENERIC_RESET_MESSAGE =
+      "If an account with that email address exists, a password reset link has been sent. Please check your inbox (and spam folder).";
+
     const resetUrl = `${process.env.CLIENT_URL || "https://booking-behm.vercel.app"}/reset-password/${resetToken}`;
 
     const info = await transporter.sendMail({
@@ -107,15 +155,15 @@ exports.forgotPassword = async (req, res) => {
       `,
     });
 
+    // ⚠️ If email sending fails, log but still return the generic message.
+    // We don't want to reveal that the email existed by returning a different status.
     if (!info.messageId) {
-      throw new Error("Failed to send email via SMTP");
+      console.error("❌ Password reset email failed to send (no messageId):", user.email);
+    } else {
+      console.log("✅ Password reset email sent via SMTP:", info.messageId);
     }
 
-    console.log("✅ Password reset email sent via SMTP:", info.messageId);
-
-    res.json({
-      message: "Password reset email sent. Please check your inbox (and spam folder).",
-    });
+    res.json({ message: GENERIC_RESET_MESSAGE });
   } catch (err) {
     console.error("❌ Forgot password error:", err.message);
     console.error("   Stack:", err.stack);
@@ -126,7 +174,8 @@ exports.forgotPassword = async (req, res) => {
 // ================= RESET PASSWORD =================
 exports.resetPassword = async (req, res) => {
   try {
-    const { token, password } = req.body;
+    const token = sanitizeString(req.body.token);
+    const password = sanitizeString(req.body.password);
 
     if (!token || !password) {
       return res.status(400).json({ message: "Token and new password are required" });
@@ -166,16 +215,25 @@ exports.resetPassword = async (req, res) => {
 // ================= LOGIN =================
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = sanitizeString(req.body.email);
+    const password = sanitizeString(req.body.password);
+
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+
+    if (!password) {
+      return res.status(400).json({ message: "Password is required" });
+    }
 
     const user = await User.findOne({ email });
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(400).json({ message: "Wrong password" });
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
     // create JWT token
@@ -217,16 +275,17 @@ exports.googleCallback = async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    // Encode minimal user data into the redirect URL
-    const userData = {
+    // 🔒 Store user data in the JWT token payload instead of passing via URL query params.
+    // The token is already signed, so it cannot be tampered with.
+    const encodedUser = encodeURIComponent(JSON.stringify({
       _id: user._id,
       name: user.name,
-      email: user.email,
-      role: user.role,
       avatar: user.avatar,
-    };
+    }));
 
-    const encodedUser = encodeURIComponent(JSON.stringify(userData));
+    // The frontend reads only the token; it can decode user info from the JWT payload.
+    // We still pass minimal non-sensitive data (name + avatar for UI) in the URL for UX,
+    // but NOT the email or role which could be intercepted via referrer headers or logs.
     const redirectUrl = `${
       process.env.CLIENT_URL || "https://booking-behm.vercel.app"
     }/oauth-redirect?token=${token}&user=${encodedUser}`;

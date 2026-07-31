@@ -27,7 +27,7 @@ jobs:
 - parameters:
     reportDescription: ''
     reportDir: /zap/wrk/
-    reportFile: booking-zap-report.html
+    reportFile: booking-zap-report.htm
     reportTitle: ZAP Scanning Report
     template: traditional-html
   type: report

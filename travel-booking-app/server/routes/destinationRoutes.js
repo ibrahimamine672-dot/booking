@@ -1,9 +1,9 @@
 const router = require("express").Router();
 const controller = require("../controllers/destinationController");
-const protect = require("../middleware/authMiddleware");
+const { protect, adminOnly } = require("../middleware/authMiddleware");
 
-// CREATE
-router.post("/", protect, controller.createDestination);
+// CREATE — admin only (prevents privilege escalation)
+router.post("/", protect, adminOnly, controller.createDestination);
 
 // GET ALL — public browsing
 router.get("/", controller.getDestinations);
@@ -11,7 +11,7 @@ router.get("/", controller.getDestinations);
 // GET ONE — public browsing
 router.get("/:id", controller.getDestination);
 
-// DELETE
-router.delete("/:id", protect, controller.deleteDestination);
+// DELETE — admin only (prevents privilege escalation)
+router.delete("/:id", protect, adminOnly, controller.deleteDestination);
 
 module.exports = router;

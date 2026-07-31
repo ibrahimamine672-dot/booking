@@ -142,6 +142,39 @@ exports.checkout = async (req, res) => {
       return res.status(400).json({ message: "Invalid total amount" });
     }
 
+    // 🔒 Server-side price verification: if destinationId is provided,
+    // look up the actual price in the database and verify the total amount.
+    // This prevents price manipulation attacks where a client sends a lowered price.
+    if (destinationId) {
+      const Destination = require("../models/Destination");
+      const mongoose = require("mongoose");
+
+      if (!mongoose.Types.ObjectId.isValid(destinationId)) {
+        return res.status(400).json({ message: "Invalid destination ID" });
+      }
+
+      const destination = await Destination.findById(destinationId);
+      if (!destination) {
+        return res.status(404).json({ message: "Destination not found" });
+      }
+
+      // Calculate the expected amount from the server-stored price
+      // Persons count from booking or estimate from total / price
+      const personsFromItems = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
+      const expectedAmount = destination.price * personsFromItems;
+
+      // Allow a small tolerance for rounding, but prevent large discrepancies
+      if (Math.abs(totalAmount - expectedAmount) > 0.01 * personsFromItems) {
+        console.warn(
+          `⚠️ Price manipulation detected: user ${req.user.id} sent $${totalAmount} ` +
+          `but expected $${expectedAmount} for destination ${destinationId}`
+        );
+        return res.status(400).json({
+          message: "Price verification failed. Please refresh and try again.",
+        });
+      }
+    }
+
     const stripe = getStripe();
     const amountInCents = Math.round(totalAmount * 100);
     const paymentCurrency = (currency || "USD").toLowerCase();

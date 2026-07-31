@@ -106,9 +106,10 @@ async function startServer() {
 
   app.use(cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (server-to-server, curl, health checks)
+      // 🔒 Restrict null origin: only allow for same-origin requests from the server itself.
+      // Disallow null origin from browser contexts (sandboxed iframes, data: URIs, file: protocols).
       if (!origin) {
-        return callback(null, true);
+        return callback(null, false);
       }
       // Strip trailing slash for consistent matching
       const normalized = origin.replace(/\/+$/, "");

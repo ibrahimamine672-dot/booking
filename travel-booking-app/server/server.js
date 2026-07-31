@@ -56,11 +56,13 @@ const explicitOrigins = [
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    // 🔒 Disallow null origin from browser contexts (sandboxed iframes, data: URIs)
+    if (!origin) return callback(null, false);
+    const normalized = origin.replace(/\/+$/, "");
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)) {
       return callback(null, true);
     }
-    if (explicitOrigins.includes(origin)) {
+    if (explicitOrigins.includes(normalized)) {
       return callback(null, true);
     }
     console.warn("⚠️ CORS blocked origin:", origin);
